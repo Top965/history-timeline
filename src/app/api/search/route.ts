@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
       {
         headers: {
           // Same question, same answer for everyone: let the CDN keep it a while.
-          "cache-control": "public, max-age=60, s-maxage=600, stale-while-revalidate=3600",
+          "cache-control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
           "x-request-id": requestId,
         },
       },

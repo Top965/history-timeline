@@ -26,6 +26,17 @@ import { isDataNote } from "@/lib/people/notes";
 import { TILE_LIMIT, tileRange, type TileLevel } from "@/lib/timeline/tiles";
 import { publicRead, type Tx } from "./client";
 
+/*
+ * Cache lifetimes. The data changes only when the weekly import runs, so every read
+ * is cached for a day ("days": refreshed after 1 day, dropped after 1 week unused).
+ * Page data ends up in the page's own ISR copy, which Vercel shares across servers.
+ * The timeline reads that many pages share use "use cache: remote" (Vercel's
+ * runtime cache), so a fresh server does not download them again. The search index
+ * stays in server memory: it is too big for a runtime cache entry.
+ * Bots crawling every page every hour drained the database's monthly download
+ * allowance in December 2026 with the old "hours" lifetime.
+ */
+
 /** Cache tags, so later steps (admin approval) can revalidate exactly what changed. */
 export const CACHE_TAGS = {
   timeline: "timeline",
@@ -214,8 +225,8 @@ async function loadPeople(tx: Tx, locale: Locale): Promise<PersonSummary[]> {
 
 /** What every timeline page ships: eras and the biggest events. Cached and shared by all visitors. */
 export async function getTimelineData(locale: Locale): Promise<TimelineData> {
-  "use cache";
-  cacheLife("hours");
+  "use cache: remote";
+  cacheLife("days");
   cacheTag(CACHE_TAGS.timeline);
   const data = await publicRead(
     "timeline.load",
@@ -230,8 +241,8 @@ export async function getTimelineData(locale: Locale): Promise<TimelineData> {
 
 /** Smaller events for one stretch of time (see src/lib/timeline/tiles.ts). */
 export async function getTimelineTile(locale: Locale, level: TileLevel, tile: number): Promise<TimelineTile> {
-  "use cache";
-  cacheLife("hours");
+  "use cache: remote";
+  cacheLife("days");
   cacheTag(CACHE_TAGS.timeline);
   const { from, to } = tileRange(level, tile);
   const events = await publicRead(
@@ -246,7 +257,7 @@ export async function getTimelineTile(locale: Locale, level: TileLevel, tile: nu
 /** Everything search looks through, for the server-side search index. */
 export async function getSearchData(locale: Locale): Promise<SearchData> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.timeline, CACHE_TAGS.search);
   const data = await publicRead(
     "search.load",
@@ -521,7 +532,7 @@ async function loadStory(tx: Tx, eventId: string, locale: Locale): Promise<Story
 
 export async function getEventPage(locale: Locale, slug: string): Promise<EventPage | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.event(slug));
   return publicRead("event.load", (tx) => loadEventPage(tx, locale, slug), { locale, slug });
 }
@@ -529,7 +540,7 @@ export async function getEventPage(locale: Locale, slug: string): Promise<EventP
 /** Slugs of all published events, for static generation and the sitemap. */
 export async function getPublishedEventSlugs(): Promise<{ slug: string; updatedAt: string; importance: 1 | 2 | 3 }[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.timeline);
   const rows = await publicRead(
     "event.slugs",
@@ -731,7 +742,7 @@ async function loadPersonPage(tx: Tx, locale: Locale, slug: string): Promise<Per
 
 export async function getPersonPage(locale: Locale, slug: string): Promise<PersonPage | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.person(slug));
   return publicRead("person.load", (tx) => loadPersonPage(tx, locale, slug), { locale, slug });
 }
@@ -860,7 +871,7 @@ async function loadTopicPage(tx: Tx, locale: Locale, slug: string): Promise<Topi
 
 export async function getTopicPage(locale: Locale, slug: string): Promise<TopicPage | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.topic(slug));
   return publicRead("topic.load", (tx) => loadTopicPage(tx, locale, slug), { locale, slug });
 }
@@ -875,7 +886,7 @@ const toSlugs = (rows: SlugRow[]) => rows.map((r) => ({ slug: r.slug, updatedAt:
 /** Published people, most covered first. */
 export async function getPublishedPeopleSlugs(): Promise<{ slug: string; updatedAt: string }[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.timeline);
   return toSlugs(
     await publicRead(
@@ -888,7 +899,7 @@ export async function getPublishedPeopleSlugs(): Promise<{ slug: string; updated
 
 export async function getPublishedTopicSlugs(): Promise<{ slug: string; kind: TopicKind; updatedAt: string }[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("days");
   cacheTag(CACHE_TAGS.timeline);
   const rows = await publicRead(
     "topic.slugs",
