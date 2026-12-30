@@ -19,6 +19,7 @@
     "icons": "node scripts/assets/render-icons.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "next": "16.4.2",
     "pino": "^10.4.0",
     "postgres": "^3.4.9",

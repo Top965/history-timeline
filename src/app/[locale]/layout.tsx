@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { notFound } from "next/navigation";
 import { locale as localeParam } from "next/root-params";
 import { siteUrl } from "@/lib/env";
@@ -57,6 +58,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
         {children}
         <Suspense fallback={null}>
           <NavTrail />
+        </Suspense>
+        {/* Anonymous visitor statistics (Vercel Web Analytics): pages, countries, devices, referrers. No cookies. */}
+        <Suspense fallback={null}>
+          <Analytics />
         </Suspense>
       </body>
     </html>
