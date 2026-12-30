@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     log.info({ durationMs: Math.round(performance.now() - started), events: data.events.length }, "timeline tile");
     return Response.json(data, {
       headers: {
-        "cache-control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
         "x-request-id": requestId,
       },
     });
